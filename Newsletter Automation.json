@@ -1,0 +1,220 @@
+{
+  "name": "Newsletter Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0A8D8W4P17",
+          "mode": "list",
+          "cachedResultName": "newsletter-bot"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        0
+      ],
+      "id": "3822ac3d-1488-48f6-acc3-13a19ab5d498",
+      "name": "Slack Trigger",
+      "webhookId": "dfb0b357-1929-4880-9d98-be692dec1be7",
+      "credentials": {
+        "slackApi": {
+          "id": "D9Ap0EJ256rVOMic",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=\"You are an expert news curator. Your goal is to provide high-quality intelligence briefings.\n\nToday's Date: {{ $now.format('MMMM do, yyyy') }}\n\nResearch Phase: Use the Web Search tool to find exactly 3 relevant news stories related to this topic:{{ $json.cleanText }}\nVerification: Ensure stories are from reputable sources and were published within the last 48 hours relative to the date provided above.\n\nFormatting (Slack/Email Compatible): > For each story, provide:\n\nHeadline: A bold title.\n\nSummary: 2-3 sentences explaining the significance.\n\nSource: Provide a clickable link in this format: Source Name\n\nTone: Professional, briefing-style.\n\nOutput: Return ONLY the list of 3 stories. Do not include 'Here is your briefing' or any other conversational filler.\""
+            }
+          ]
+        },
+        "builtInTools": {
+          "webSearch": {
+            "searchContextSize": "medium"
+          }
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "6ae28042-0177-4ee4-ae38-ed7931d14142",
+      "name": "Message a model",
+      "alwaysOutputData": false,
+      "credentials": {
+        "openAiApi": {
+          "id": "NN9es3ku45IuD25T",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Removes Slack bot mentions and extra spaces\nconst rawText = $input.first().json.text || \"\";\nconst cleanText = rawText.replace(/<@U[A-Z0-9]+>/g, '').trim();\n\nreturn {\n  cleanText: cleanText\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        0
+      ],
+      "id": "480bf8ee-0a19-4810-8822-bfbce6481b63",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "simplifiedAutoLink": true,
+          "emoji": true,
+          "ghCodeBlocks": true
+        }
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "9bada547-601f-4930-94d5-8ebb074fe3e8",
+      "name": "Markdown"
+    },
+    {
+      "parameters": {
+        "sendTo": "riyazahamedms@gmail.com",
+        "subject": "n8n newsletter",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n<style>\n  /* Basic Reset */\n  body { margin: 0; padding: 0; background-color: #f4f7f6; }\n  .wrapper { background: linear-gradient(135deg, #6e8efb, #a777e3); padding: 40px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }\n  .content { max-width: 600px; margin: auto; background-color: #ffffff; padding: 30px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }\n  \n  /* Header Styles */\n  .header { text-align: center; border-bottom: 2px solid #6e8efb; padding-bottom: 20px; margin-bottom: 25px; }\n  .header h1 { color: #333; margin: 0; font-size: 26px; letter-spacing: 1px; }\n  .date { color: #888; font-size: 13px; margin-top: 5px; text-transform: uppercase; }\n\n  /* AI Content Styling */\n  .ai-data { color: #444; line-height: 1.7; font-size: 16px; }\n  .ai-data h2 { color: #6e8efb; font-size: 20px; margin-top: 25px; border-left: 4px solid #a777e3; padding-left: 12px; }\n  .ai-data a { color: #a777e3; text-decoration: none; font-weight: bold; }\n  .ai-data strong { color: #222; }\n\n  /* Footer */\n  .footer { text-align: center; color: #aaa; font-size: 11px; margin-top: 35px; border-top: 1px solid #eee; padding-top: 20px; }\n</style>\n</head>\n<body>\n  <div class=\"wrapper\">\n    <div class=\"content\">\n      <div class=\"header\">\n        <h1>🚀 AI Trend Insights</h1>\n        <div class=\"date\">{{ $now.format('MMMM do, yyyy') }}</div>\n      </div>\n\n      <div class=\"ai-data\">\n        {{ $node[\"Markdown\"].json[\"data\"] }}\n      </div>\n\n      <div class=\"footer\">\n        Generated automatically by your n8n AI Agent.<br>\n        You're receiving this because you requested an update via Slack.\n      </div>\n    </div>\n  </div>\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "733ea65b-10a0-4214-8cf4-e7edcb300444",
+      "name": "Send a message to Gmail",
+      "webhookId": "85e573be-a9bf-4163-b906-c73e461b8744",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9FOfbVwbs6vetcGb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A8D8W4P17",
+          "mode": "list",
+          "cachedResultName": "newsletter-bot"
+        },
+        "text": "={{ $json.output[0].content[0].text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        176
+      ],
+      "id": "e0db2553-2f02-4446-b4fe-c977c793f76a",
+      "name": "Send a message to slack",
+      "webhookId": "1340450e-8ac5-474d-b72a-d73e4decb38f",
+      "credentials": {
+        "slackApi": {
+          "id": "D9Ap0EJ256rVOMic",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown": {
+      "main": [
+        [
+          {
+            "node": "Send a message to Gmail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message to slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "5cfb0dd3-a795-4faa-b5e9-43767d68d428",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e6d86fc7653e0b5624c946911c0e61ef2994548189e8000df2f7ad81453e065b"
+  },
+  "id": "UqiBSUnEJ4YDcNiPyUG2d",
+  "tags": []
+}
